@@ -34,9 +34,12 @@ from homeassistant.helpers.dispatcher import (
     async_dispatcher_connect,
     async_dispatcher_send,
 )
+from homeassistant.helpers.entity_registry import EntityCategory
 from homeassistant.helpers.issue_registry import IssueSeverity
+from homeassistant.helpers.restore_state import RestoreEntity
 
 from .const import (
+    BULB_LOCAL_CONTROL,
     CAMERA_UPDATED,
     CONF_CLIENT,
     DOMAIN,
@@ -133,6 +136,14 @@ async def async_setup_entry(
         for bulb in bulb_switches
         if bulb.type is DeviceTypes.LIGHTSTRIP
     )
+
+    if config_entry.options.get(BULB_LOCAL_CONTROL):
+        bulbs_cache = hass.data[DOMAIN][config_entry.entry_id]["bulbs"]
+        switches.extend(
+            WyzeBulbLocalControlSwitch(bulb)
+            for bulb in bulbs_cache
+            if bulb.type in [DeviceTypes.MESH_LIGHT, DeviceTypes.LIGHTSTRIP]
+        )
 
     # Catch old outdoor plug devices and entities and remove.
     # This can be removed at a later date.
@@ -787,3 +798,49 @@ class WzyeLightstripSwitch(SwitchEntity):
                 self.handle_light_update,
             )
         )
+
+
+class WyzeBulbLocalControlSwitch(SwitchEntity, RestoreEntity):
+    """Representation of a Wyze Bulb Local Control Switch."""
+
+    _attr_entity_category = EntityCategory.CONFIG
+    _attr_should_poll = False
+
+    def __init__(self, device: Bulb) -> None:
+        """Initialize a Wyze Bulb Local Control Override Switch."""
+        self._device = device
+        self._attr_unique_id = f"{self._device.mac}-local_control"
+        self._attr_name = f"{self._device.nickname} Local Control"
+
+    @property
+    def device_info(self):
+        """Return the device info."""
+        return {
+            "identifiers": {(DOMAIN, self._device.mac)},
+            "name": self._device.nickname,
+            "manufacturer": "WyzeLabs",
+            "model": self._device.product_model,
+        }
+
+    @property
+    def is_on(self) -> bool:
+        """Return true if switch is on."""
+        return self._device.local_control_override
+
+    @token_exception_handler
+    async def async_turn_on(self, **kwargs: Any) -> None:
+        """Turn on the switch."""
+        self._device.local_control_override = True
+        self.async_schedule_update_ha_state()
+
+    @token_exception_handler
+    async def async_turn_off(self, **kwargs: Any) -> None:
+        """Turn off the switch."""
+        self._device.local_control_override = False
+        self.async_schedule_update_ha_state()
+
+    async def async_added_to_hass(self) -> None:
+        """Restore the previous state."""
+        await super().async_added_to_hass()
+        if (last_state := await self.async_get_last_state()) is not None:
+            self._device.local_control_override = last_state.state == "on"

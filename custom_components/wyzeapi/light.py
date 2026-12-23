@@ -88,10 +88,12 @@ async def async_setup_entry(
 
     bulb_service = await client.bulb_service
 
+    bulbs = await bulb_service.get_bulbs()
     lights: list[LightEntity] = [
-        WyzeLight(bulb_service, light, config_entry)
-        for light in await bulb_service.get_bulbs()
+        WyzeLight(bulb_service, bulb, config_entry) for bulb in bulbs
     ]
+
+    hass.data[DOMAIN][config_entry.entry_id]["bulbs"] = bulbs
 
     for camera in await camera_service.get_cameras():
         if camera.product_model == "HL_BC":
@@ -316,7 +318,9 @@ class WyzeLight(LightEntity):
             dev_info["SSID"] = str(self._bulb.device_params.get("ssid"))
         dev_info["Sun Match"] = self._bulb.sun_match
         dev_info["local_control"] = (
-            self._local_control and not self._bulb.cloud_fallback
+            self._local_control
+            and self._bulb.local_control_override
+            and not self._bulb.cloud_fallback
         )
 
         if self._device_type is DeviceTypes.LIGHTSTRIP and self._bulb.color_mode == "3":
