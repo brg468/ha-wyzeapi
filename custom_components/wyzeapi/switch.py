@@ -717,6 +717,8 @@ class WyzeCameraMotionSwitch(SwitchEntity):
 class WzyeLightstripSwitch(SwitchEntity):
     """Music Mode Switch for Wyze Light Strip."""
 
+    _attr_entity_category = EntityCategory.CONFIG
+
     def __init__(self, service: BulbService, device: Device) -> None:
         """Initialize a Wyze Music Mode Switch."""
         self._service = service
