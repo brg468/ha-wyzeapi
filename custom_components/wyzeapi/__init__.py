@@ -154,6 +154,11 @@ async def async_setup_entry(hass: HomeAssistant, config_entry: ConfigEntry) -> b
         # from wyzeapy's cache instead of each calling Wyze.
         mac_addresses = await client.unique_device_ids
         hms_service = await client.hms_service
+        bulb_service = await client.bulb_service
+        bulbs = await bulb_service.get_bulbs()
+
+        # Store bulbs in hass.data so that the light and switch platforms can access the same bulb instances for the local control override switch.
+        hass.data[DOMAIN][config_entry.entry_id]["bulbs"] = bulbs
     except ClientConnectorError as e:
         raise ConfigEntryNotReady("Unable to reach Wyze due to network issues.") from e
     except RateLimitError as e:

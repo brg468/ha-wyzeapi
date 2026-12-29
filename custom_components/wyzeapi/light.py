@@ -85,15 +85,14 @@ async def async_setup_entry(
     _LOGGER.debug("""Creating new WyzeApi light component""")
     client: Wyzeapy = hass.data[DOMAIN][config_entry.entry_id][CONF_CLIENT]
     camera_service = await client.camera_service
-
     bulb_service = await client.bulb_service
+    bulbs = hass.data[DOMAIN][config_entry.entry_id][
+        "bulbs"
+    ]  # Get bulbs from hass.data that was stored during init
 
-    bulbs = await bulb_service.get_bulbs()
     lights: list[LightEntity] = [
         WyzeLight(bulb_service, bulb, config_entry) for bulb in bulbs
     ]
-
-    hass.data[DOMAIN][config_entry.entry_id]["bulbs"] = bulbs
 
     for camera in await camera_service.get_cameras():
         if camera.product_model == "HL_BC":

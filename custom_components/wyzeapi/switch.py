@@ -130,18 +130,20 @@ async def async_setup_entry(
 
     switches.append(WyzeNotifications(client))
 
-    bulb_switches = await bulb_service.get_bulbs()
+    bulbs = hass.data[DOMAIN][config_entry.entry_id][
+        "bulbs"
+    ]  # Get bulbs from hass.data that was stored during init
     switches.extend(
         WzyeLightstripSwitch(bulb_service, bulb)
-        for bulb in bulb_switches
+        for bulb in bulbs
         if bulb.type is DeviceTypes.LIGHTSTRIP
     )
 
     if config_entry.options.get(BULB_LOCAL_CONTROL):
-        bulbs_cache = hass.data[DOMAIN][config_entry.entry_id]["bulbs"]
+        # Only add the local control override switch if global local control option is enabled.
         switches.extend(
             WyzeBulbLocalControlSwitch(bulb)
-            for bulb in bulbs_cache
+            for bulb in bulbs
             if bulb.type in [DeviceTypes.MESH_LIGHT, DeviceTypes.LIGHTSTRIP]
         )
 
