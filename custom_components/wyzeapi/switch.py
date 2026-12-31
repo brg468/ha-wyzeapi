@@ -835,13 +835,13 @@ class WyzeBulbLocalControlSwitch(SwitchEntity, RestoreEntity):
     async def async_turn_on(self, **kwargs: Any) -> None:
         """Turn on the switch."""
         self._device.local_control_override = True
-        self.async_schedule_update_ha_state()
+        self.async_write_ha_state()
 
     @token_exception_handler
     async def async_turn_off(self, **kwargs: Any) -> None:
         """Turn off the switch."""
         self._device.local_control_override = False
-        self.async_schedule_update_ha_state()
+        self.async_write_ha_state()
 
     async def async_added_to_hass(self) -> None:
         """Restore the previous state."""
